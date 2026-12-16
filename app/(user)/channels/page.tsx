@@ -3,51 +3,68 @@ import { useEffect, useState } from "react";
 import { integrationsApi, billingApi, authApi } from "../../../lib/api";
 import { Formik, Form } from "formik";
 
-const PLATFORMS = [
+const PLATFORMS: {
+  id: string;
+  name: string;
+  color: string;
+  authType: string;
+  fields: { key: string; label: string; type: string }[];
+  comingSoon?: boolean;
+}[] = [
+  // Phase 1 Active Channels (Priority)
+  { id: "instagram", name: "Instagram", color: "#e1306c", authType: "custom", fields: [] },
+  { id: "facebook", name: "Facebook", color: "#1877f2", authType: "oauth", fields: [] },
+  { id: "youtube", name: "YouTube", color: "#ff0000", authType: "oauth", fields: [] },
   { id: "twitter", name: "Twitter / X", color: "#1da1f2", authType: "oauth", fields: [] },
   { id: "linkedin", name: "LinkedIn", color: "#0077b5", authType: "oauth", fields: [] },
-  { id: "facebook", name: "Facebook", color: "#1877f2", authType: "oauth", fields: [] },
-  { id: "instagram", name: "Instagram", color: "#e1306c", authType: "custom", fields: [] },
-  { id: "youtube", name: "YouTube", color: "#ff0000", authType: "oauth", fields: [] },
-  { id: "tiktok", name: "TikTok", color: "#000000", authType: "oauth", fields: [] },
-  { id: "pinterest", name: "Pinterest", color: "#e60023", authType: "oauth", fields: [] },
-  { id: "reddit", name: "Reddit", color: "#ff4500", authType: "oauth", fields: [] },
-  {
-    id: "bluesky", name: "BlueSky", color: "#0085ff", authType: "credentials",
-    fields: [{ key: "handle", label: "Handle (e.g. user.bsky.social)", type: "text" }, { key: "appPassword", label: "App Password", type: "password" }]
-  },
-  { id: "threads", name: "Threads", color: "#101010", authType: "oauth", fields: [] },
   {
     id: "telegram", name: "Telegram", color: "#0088cc", authType: "token",
     fields: [{ key: "botToken", label: "Bot Token (from @BotFather)", type: "password" }]
   },
+  // Coming Soon Channels
+  { id: "tiktok", name: "TikTok", color: "#000000", authType: "oauth", fields: [], comingSoon: true },
+  { id: "pinterest", name: "Pinterest", color: "#e60023", authType: "oauth", fields: [], comingSoon: true },
+  { id: "reddit", name: "Reddit", color: "#ff4500", authType: "oauth", fields: [], comingSoon: true },
+  {
+    id: "bluesky", name: "BlueSky", color: "#0085ff", authType: "credentials",
+    fields: [{ key: "handle", label: "Handle (e.g. user.bsky.social)", type: "text" }, { key: "appPassword", label: "App Password", type: "password" }],
+    comingSoon: true,
+  },
+  { id: "threads", name: "Threads", color: "#101010", authType: "oauth", fields: [], comingSoon: true },
   {
     id: "discord", name: "Discord", color: "#5865f2", authType: "token",
-    fields: [{ key: "botToken", label: "Bot Token", type: "password" }, { key: "channelId", label: "Channel ID", type: "text" }]
+    fields: [{ key: "botToken", label: "Bot Token", type: "password" }, { key: "channelId", label: "Channel ID", type: "text" }],
+    comingSoon: true,
   },
   {
     id: "slack", name: "Slack", color: "#4a154b", authType: "token",
-    fields: [{ key: "token", label: "Bot OAuth Token", type: "password" }, { key: "channelId", label: "Channel ID", type: "text" }]
+    fields: [{ key: "token", label: "Bot OAuth Token", type: "password" }, { key: "channelId", label: "Channel ID", type: "text" }],
+    comingSoon: true,
   },
   {
     id: "mastodon", name: "Mastodon", color: "#6364ff", authType: "token",
-    fields: [{ key: "instance", label: "Instance (e.g. mastodon.social)", type: "text" }, { key: "token", label: "Access Token", type: "password" }]
+    fields: [{ key: "instance", label: "Instance (e.g. mastodon.social)", type: "text" }, { key: "token", label: "Access Token", type: "password" }],
+    comingSoon: true,
   },
   {
     id: "medium", name: "Medium", color: "#000000", authType: "token",
-    fields: [{ key: "token", label: "Integration Token", type: "password" }]
+    fields: [{ key: "token", label: "Integration Token", type: "password" }],
+    comingSoon: true,
   },
   {
     id: "devto", name: "Dev.to", color: "#0a0a0a", authType: "token",
-    fields: [{ key: "apiKey", label: "API Key", type: "password" }]
+    fields: [{ key: "apiKey", label: "API Key", type: "password" }],
+    comingSoon: true,
   },
   {
     id: "hashnode", name: "Hashnode", color: "#2962ff", authType: "token",
-    fields: [{ key: "token", label: "Personal Access Token", type: "password" }, { key: "publicationId", label: "Publication ID", type: "text" }]
+    fields: [{ key: "token", label: "Personal Access Token", type: "password" }, { key: "publicationId", label: "Publication ID", type: "text" }],
+    comingSoon: true,
   },
   {
     id: "wordpress", name: "WordPress", color: "#21759b", authType: "credentials",
-    fields: [{ key: "siteUrl", label: "Site URL (e.g. https://mysite.com)", type: "text" }, { key: "username", label: "Username", type: "text" }, { key: "appPassword", label: "Application Password", type: "password" }]
+    fields: [{ key: "siteUrl", label: "Site URL (e.g. https://mysite.com)", type: "text" }, { key: "username", label: "Username", type: "text" }, { key: "appPassword", label: "Application Password", type: "password" }],
+    comingSoon: true,
   },
 ];
 
@@ -222,13 +239,16 @@ export default function ChannelsPage() {
           return (
             <button
               key={platform.id}
+              disabled={platform.comingSoon}
               onClick={() => {
-                if (!connected) {
+                if (!platform.comingSoon && !connected) {
                   setSelected(platform);
                   setError("");
                 }
               }}
-              className={`p-4 rounded-2xl border text-left transition-all group relative ${connected
+              className={`p-4 rounded-2xl border text-left transition-all group relative ${platform.comingSoon
+                ? "border-[var(--border)] bg-[var(--natural)] opacity-55 cursor-not-allowed"
+                : connected
                 ? "border-[var(--secondary)]/30 bg-[var(--secondary-dim)] cursor-default"
                 : "border-[var(--border)] bg-[var(--natural)] hover:border-[var(--secondary)] hover:bg-[var(--secondary-dim)] cursor-pointer"
                 }`}
@@ -239,7 +259,9 @@ export default function ChannelsPage() {
               </div>
               <p className="text-[var(--primary)] text-sm font-medium">{platform.name}</p>
               <p className="text-xs mt-0.5">
-                {connected
+                {platform.comingSoon
+                  ? <span className="text-[var(--text-muted)] font-medium">Coming Soon</span>
+                  : connected
                   ? <span className="text-[var(--secondary)] font-semibold">Connected</span>
                   : <span className="text-[var(--text-muted)]">{platform.authType === "oauth" ? "OAuth" : "API Key"}</span>}
               </p>
