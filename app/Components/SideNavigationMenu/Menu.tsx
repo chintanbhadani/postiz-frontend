@@ -17,6 +17,7 @@ import {
   Settings,
   Zap,
   Shield,
+  Home,
 } from "lucide-react";
 
 const FacebookIcon = ({ size = 15 }: { size?: number }) => (
@@ -75,10 +76,10 @@ export default function Menu() {
   };
 
   const navItems = [
-    { href: "/create", label: "Create", icon: PenSquare },
-    { href: "/", label: "Publish", icon: Calendar },
+    { href: "/dashboard", label: "Home", icon: Home },
+    { href: "/publish", label: "Publish", icon: Calendar },
     { href: "/billing", label: "Plans & Billing", icon: Settings },
-    { href: "#", label: "Analytics", icon: BarChart3 },
+    { href: "/analytics", label: "Analytics", icon: BarChart3 },
     { href: "#", label: "Community", icon: Users },
   ];
 

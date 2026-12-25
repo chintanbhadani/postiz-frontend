@@ -89,7 +89,7 @@ export default function DashboardLayout({
             </Link>
           </Box>
 
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, cursor: "pointer", userSelect: "none" }}>
             <div className="w-8 h-8 rounded-full bg-[var(--secondary-dim)] text-[var(--secondary)] flex items-center justify-center font-bold text-sm border border-[var(--secondary-dim)]">
               {user?.name?.[0]?.toUpperCase() || "U"}
             </div>
