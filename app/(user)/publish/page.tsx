@@ -66,6 +66,24 @@ export default function PublishPage() {
     }
   }, [filteredByChannel, activeTab]);
 
+  const groupedPosts = useMemo(() => {
+    const groups: { dateLabel: string; items: any[] }[] = [];
+    for (const post of visiblePosts) {
+      const dt = new Date(post.publishDate || post.createdAt);
+      const dateLabel = dt.toLocaleDateString("en-US", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+      });
+      const existing = groups.find((g) => g.dateLabel === dateLabel);
+      if (existing) {
+        existing.items.push(post);
+      } else {
+        groups.push({ dateLabel, items: [post] });
+      }
+    }
+    return groups;
+  }, [visiblePosts]);
   const handleDelete = async (id: string) => {
     try {
       await postsApi.delete(id);
@@ -246,74 +264,145 @@ export default function PublishPage() {
           </div>
         </div>
       ) : (
-        <div className="space-y-3">
-          {visiblePosts.map((post) => {
-            const isError = post.state === "ERROR";
-            const isPublished = post.state === "PUBLISHED";
-            return (
-              <div
-                key={post.id}
-                className="p-4 rounded-2xl bg-[var(--natural)] border border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-              >
-                <div className="space-y-1.5 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded-md bg-[var(--secondary-dim)] text-[var(--secondary)] text-[11px] font-semibold capitalize">
-                      {post.integration?.platform || "social"}
-                    </span>
-                    <span className="text-xs font-medium text-[var(--primary)] truncate">
-                      {post.integration?.name || "Channel"}
-                    </span>
-                    <span className="text-[11px] text-[var(--text-secondary)] flex items-center gap-1">
-                      <Clock size={11} />
-                      {new Date(post.publishDate || post.createdAt).toLocaleString()}
-                    </span>
-                  </div>
+        <div className="space-y-6">
+          {groupedPosts.map((group) => (
+            <div key={group.dateLabel} className="space-y-3">
+              <h3 className="text-sm font-semibold text-[var(--primary)]">{group.dateLabel}</h3>
 
-                  <p className="text-sm text-[var(--primary)] whitespace-pre-wrap break-words">
-                    {post.content || "Media post"}
-                  </p>
+              <div className="space-y-4">
+                {group.items.map((post) => {
+                  const isError = post.state === "ERROR";
+                  const isPublished = post.state === "PUBLISHED";
+                  const dt = new Date(post.publishDate || post.createdAt);
+                  const timeStr = dt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+                  const mediaList: string[] = Array.isArray(post.images)
+                    ? post.images
+                    : Array.isArray(post.media)
+                    ? post.media
+                    : [];
 
-                  {isError && post.error && (
-                    <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2">
-                      <AlertCircle size={14} className="shrink-0 mt-0.5" />
-                      <span className="break-all">{post.error}</span>
+                  return (
+                    <div key={post.id} className="flex flex-col sm:flex-row gap-4 items-start">
+                      {/* Left Time Column */}
+                      <div className="w-20 shrink-0 pt-1">
+                        <div className="text-xs font-semibold text-[var(--primary)]">{timeStr}</div>
+                        <div className="text-[11px] text-[var(--text-secondary)] mt-0.5">Custom</div>
+                      </div>
+
+                      {/* Right Post Card */}
+                      <div className="flex-1 w-full rounded-2xl bg-[var(--natural)] border border-[var(--border)] overflow-hidden">
+                        <div className="p-4 flex justify-between gap-4">
+                          <div className="space-y-2.5 min-w-0 flex-1">
+                            {/* Channel Header */}
+                            <div className="flex items-center gap-2.5">
+                              <div className="w-7 h-7 rounded-full bg-[var(--secondary-dim)] text-[var(--secondary)] text-xs font-bold flex items-center justify-center shrink-0 uppercase">
+                                {post.integration?.platform?.[0] || "P"}
+                              </div>
+                              <span className="text-xs font-semibold text-[var(--primary)] truncate">
+                                {post.integration?.name || "Channel"}
+                              </span>
+                            </div>
+
+                            {/* Post Content */}
+                            <p className="text-sm text-[var(--primary)] whitespace-pre-wrap break-words">
+                              {post.content || "Media post"}
+                            </p>
+
+                            {isError && post.error && (
+                              <div className="p-2.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 flex items-start gap-2">
+                                <AlertCircle size={14} className="shrink-0 mt-0.5" />
+                                <span className="break-all">{post.error}</span>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Media Thumbnails */}
+                          {mediaList.length > 0 && (
+                            <div className="flex gap-2 shrink-0">
+                              {mediaList.slice(0, 2).map((src, idx) => (
+                                <img
+                                  key={idx}
+                                  src={src}
+                                  alt="Post media"
+                                  className="w-24 h-24 rounded-xl object-cover border border-[var(--border)]"
+                                />
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Metrics Row */}
+                        <div className="px-4 py-2.5 border-t border-[var(--border)] grid grid-cols-3 sm:grid-cols-6 gap-2 text-[11px] text-[var(--text-secondary)]">
+                          <div>
+                            <div>Reactions</div>
+                            <div className="font-semibold text-[var(--primary)]">0</div>
+                          </div>
+                          <div>
+                            <div>Comments</div>
+                            <div className="font-semibold text-[var(--primary)]">0</div>
+                          </div>
+                          <div>
+                            <div>Eng. Rate</div>
+                            <div className="font-semibold text-[var(--primary)]">-</div>
+                          </div>
+                          <div>
+                            <div>Views</div>
+                            <div className="font-semibold text-[var(--primary)]">0</div>
+                          </div>
+                          <div>
+                            <div>Shares</div>
+                            <div className="font-semibold text-[var(--primary)]">0</div>
+                          </div>
+                          <div>
+                            <div>Saves</div>
+                            <div className="font-semibold text-[var(--primary)]">0</div>
+                          </div>
+                        </div>
+
+                        {/* Footer Row */}
+                        <div className="px-4 py-2.5 border-t border-[var(--border)] bg-[var(--main-background)]/50 flex items-center justify-between gap-3">
+                          <div className="text-xs text-[var(--text-secondary)] capitalize flex items-center gap-2">
+                            <span>Published via {post.integration?.platform || "social"}</span>
+                            {isPublished && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-medium">
+                                <CheckCircle2 size={11} /> Sent
+                              </span>
+                            )}
+                            {isError && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-red-50 text-red-700 text-[11px] font-medium">
+                                <AlertCircle size={11} /> Failed
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            {post.releaseURL && (
+                              <a
+                                href={post.releaseURL}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-[var(--border)] bg-white hover:bg-slate-50 text-xs font-medium text-[var(--primary)]"
+                              >
+                                <ExternalLink size={12} /> Go to Live Post
+                              </a>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleDelete(post.id)}
+                              className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                              title="Delete post"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
                     </div>
-                  )}
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                  {isPublished && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-medium">
-                      <CheckCircle2 size={12} /> Sent
-                    </span>
-                  )}
-                  {isError && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-medium">
-                      <AlertCircle size={12} /> Failed
-                    </span>
-                  )}
-                  {post.releaseURL && (
-                    <a
-                      href={post.releaseURL}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-white hover:bg-slate-50 text-xs font-medium text-[var(--primary)]"
-                    >
-                      <ExternalLink size={12} /> View
-                    </a>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(post.id)}
-                    className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
-                    title="Delete post"
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                </div>
+                  );
+                })}
               </div>
-            );
-          })}
+            </div>
+          ))}
         </div>
       )}
     </div>
