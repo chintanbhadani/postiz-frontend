@@ -135,7 +135,7 @@ export default function Menu() {
               style={{
                 display: "flex", alignItems: "center", gap: 10,
                 padding: "8px 12px", borderRadius: 10,
-                fontFamily: "var(--font-inter)", fontSize: 14, fontWeight: 700,
+                fontFamily: "var(--font-inter)", fontSize: 13.5, fontWeight: isActive ? 600 : 500,
                 textDecoration: "none", position: "relative",
                 background: isActive ? "var(--secondary-dim)" : "transparent",
                 color: isActive ? "var(--secondary)" : "var(--primary)",
@@ -216,10 +216,20 @@ export default function Menu() {
                     color: PLATFORM_COLORS[int.platform] || "var(--primary)"
                   }}>
                     {int.picture ? (
-                      <img src={int.picture} alt={int.name} style={{ width: "100%", height: "100%", borderRadius: 8, objectFit: "cover" }} />
-                    ) : (
-                      <span>{int.name ? int.name[0].toUpperCase() : "?"}</span>
-                    )}
+                      <img
+                        src={int.picture}
+                        alt={int.name}
+                        style={{ width: "100%", height: "100%", borderRadius: 8, objectFit: "cover" }}
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                          const fallback = e.currentTarget.nextElementSibling as HTMLElement | null;
+                          if (fallback) fallback.style.display = "inline";
+                        }}
+                      />
+                    ) : null}
+                    <span style={{ display: int.picture ? "none" : "inline" }}>
+                      {int.name ? int.name[0].toUpperCase() : "?"}
+                    </span>
                     
                     {/* Tiny social media platform badge */}
                     {(() => {

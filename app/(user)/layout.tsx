@@ -154,7 +154,7 @@ export default function DashboardLayout({
         }}
       >
         <Toolbar />
-        <Box sx={{ p: 4 }}>
+        <Box sx={{ px: { xs: 2, sm: 3 }, py: 2 }}>
           {children}
           <CreatePostModal />
         </Box>
